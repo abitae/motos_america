@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'mycompany' => [
+        'token' => env('API_MYCOMPANY_TOKEN'),
+        'id' => env('API_MYCOMPANY_ID'),
+        'base_url' => env('API_MYCOMPANY_BASE_URL', 'https://mycompany.pe/facturacionv9/api'),
+        'cache_seconds' => (int) env('API_MYCOMPANY_CACHE_SECONDS', 300),
+    ],
+
 ];

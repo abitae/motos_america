@@ -1,13 +1,21 @@
-import { Link } from '@inertiajs/react';
-import AppLogoIcon from '@/components/app-logo-icon';
+import { Link, usePage } from '@inertiajs/react';
 import { home } from '@/routes';
 import type { AuthLayoutProps } from '@/types';
+import type { StoreInfo } from '@/types/storefront';
+
+type PageProps = {
+    store?: StoreInfo;
+};
 
 export default function AuthSimpleLayout({
     children,
     title,
     description,
 }: AuthLayoutProps) {
+    const { store } = usePage<PageProps>().props;
+    const logo = store?.logo_primary ?? '/images/logo.jpg';
+    const brandName = store?.name ?? 'América Motos';
+
     return (
         <div className="flex min-h-svh flex-col items-center justify-center gap-6 bg-background p-6 md:p-10">
             <div className="w-full max-w-sm">
@@ -17,8 +25,12 @@ export default function AuthSimpleLayout({
                             href={home()}
                             className="flex flex-col items-center gap-2 font-medium"
                         >
-                            <div className="mb-1 flex h-9 w-9 items-center justify-center rounded-md">
-                                <AppLogoIcon className="size-9 fill-current text-[var(--foreground)] dark:text-white" />
+                            <div className="mb-1 flex h-14 w-14 items-center justify-center overflow-hidden rounded-md">
+                                <img
+                                    src={logo}
+                                    alt={brandName}
+                                    className="h-14 w-14 object-contain"
+                                />
                             </div>
                             <span className="sr-only">{title}</span>
                         </Link>

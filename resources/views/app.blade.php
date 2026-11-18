@@ -30,9 +30,11 @@
             }
         </style>
 
-        <link rel="icon" href="/favicon.ico" sizes="any">
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        @php
+            $favicon = app(\App\Services\Storefront\SiteContent::class)->store()['logo_primary'];
+        @endphp
+        <link rel="icon" href="{{ $favicon }}" sizes="any">
+        <link rel="apple-touch-icon" href="{{ $favicon }}">
 
         @fonts
 
