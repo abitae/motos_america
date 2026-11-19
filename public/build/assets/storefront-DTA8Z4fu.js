@@ -1,0 +1,1 @@
+function e(e){return e===null||Number.isNaN(e)?`Consultar`:new Intl.NumberFormat(`es-PE`,{style:`currency`,currency:`PEN`,maximumFractionDigits:0}).format(e)}function t(e,t){let n=encodeURIComponent(t??`Hola ${e.name}, me interesa información sobre sus motos.`);return`https://wa.me/${e.whatsapp}?text=${n}`}export{t as n,e as t};
