@@ -4,6 +4,8 @@ namespace App\Http\Requests\Admin;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class UpdateProductPublicationDetailsRequest extends FormRequest
 {
@@ -25,6 +27,15 @@ class UpdateProductPublicationDetailsRequest extends FormRequest
                 ? $this->input('previous_price')
                 : null,
             'is_offer' => $this->boolean('is_offer'),
+            'seo_title' => $this->filled('seo_title')
+                ? trim((string) $this->input('seo_title'))
+                : null,
+            'seo_description' => $this->filled('seo_description')
+                ? trim((string) $this->input('seo_description'))
+                : null,
+            'slug' => $this->filled('slug')
+                ? Str::slug((string) $this->input('slug'))
+                : null,
         ];
 
         if ($this->has('is_published')) {
@@ -39,6 +50,8 @@ class UpdateProductPublicationDetailsRequest extends FormRequest
      */
     public function rules(): array
     {
+        $apiProductId = (string) $this->route('apiProductId');
+
         return [
             'publication_price' => ['nullable', 'numeric', 'min:0'],
             'previous_price' => ['nullable', 'numeric', 'min:0'],
@@ -49,6 +62,15 @@ class UpdateProductPublicationDetailsRequest extends FormRequest
             'colors.*.name' => ['nullable', 'string', 'max:120'],
             'colors.*.hex' => ['nullable', 'string', 'max:20'],
             'is_published' => ['sometimes', 'boolean'],
+            'slug' => [
+                'nullable',
+                'string',
+                'max:180',
+                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
+                Rule::unique('product_publications', 'slug')->ignore($apiProductId, 'api_product_id'),
+            ],
+            'seo_title' => ['nullable', 'string', 'max:70'],
+            'seo_description' => ['nullable', 'string', 'max:180'],
         ];
     }
 
@@ -59,6 +81,9 @@ class UpdateProductPublicationDetailsRequest extends FormRequest
      *     is_offer: bool,
      *     characteristics: list<string>,
      *     colors: list<array{name: string, hex: string|null}>,
+     *     slug?: string|null,
+     *     seo_title: string|null,
+     *     seo_description: string|null,
      *     is_published?: bool
      * }
      */
@@ -89,7 +114,13 @@ class UpdateProductPublicationDetailsRequest extends FormRequest
             'is_offer' => $this->boolean('is_offer'),
             'characteristics' => $characteristics,
             'colors' => $colors,
+            'seo_title' => $this->input('seo_title'),
+            'seo_description' => $this->input('seo_description'),
         ];
+
+        if ($this->filled('slug')) {
+            $attributes['slug'] = $this->string('slug')->toString();
+        }
 
         if ($this->has('is_published')) {
             $attributes['is_published'] = $this->boolean('is_published');

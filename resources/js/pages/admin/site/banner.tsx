@@ -116,7 +116,9 @@ export default function AdminSiteBanner({ banner }: Props) {
 
     return (
         <>
-            <Head title="Banner principal" />
+            <Head title="Banner principal">
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
                 <div className="space-y-2">

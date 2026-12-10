@@ -88,7 +88,9 @@ export default function Dashboard({
 }: Props) {
     return (
         <>
-            <Head title="Dashboard" />
+            <Head title="Dashboard">
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">

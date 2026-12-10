@@ -84,7 +84,9 @@ export default function AdminProductsIndex({
 
     return (
         <>
-            <Head title="Productos" />
+            <Head title="Productos">
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
                 <div className="flex flex-col gap-2">

@@ -3,10 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Data\ProductData;
+use App\Models\ProductPublication;
 use App\Services\Catalog\CatalogVisibility;
+use App\Services\Catalog\ProductSlugger;
 use App\Services\Facturalaya\FacturalayaClient;
 use App\Services\Facturalaya\ProductMapper;
 use App\Services\Storefront\SiteContent;
+use App\Support\PageSeo;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Inertia\Inertia;
@@ -20,6 +24,7 @@ class ShopController extends Controller
         FacturalayaClient $client,
         ProductMapper $mapper,
         CatalogVisibility $visibility,
+        ProductSlugger $slugger,
         SiteContent $siteContent,
     ): Response {
         $result = $client->allProducts();
@@ -99,12 +104,30 @@ class ShopController extends Controller
             ->filter(fn ($price): bool => $price !== null)
             ->values();
 
+        $store = $siteContent->store();
+        $hasFilters = collect($filters)->filter(fn ($value) => $value !== null && $value !== '')->isNotEmpty();
+
+        $description = $hasFilters
+            ? 'Resultados filtrados del catálogo de motos de América Motos en Huancayo.'
+            : 'Catálogo de motos nuevas y usadas con financiamiento en Huancayo. Filtra por marca, tipo y precio.';
+
         return Inertia::render('shop/index', [
             'products' => $pageItems
-                ->map(fn (ProductData $product): array => $visibility->toStorefrontArray(
-                    $originalById->get((string) $product->id, $product),
-                    $publications->get((string) $product->id),
-                ))
+                ->map(function (ProductData $product) use ($visibility, $originalById, $publications, $slugger): array {
+                    $publication = $publications->get((string) $product->id);
+
+                    if ($publication !== null) {
+                        $slugger->ensureSlug(
+                            $publication,
+                            $originalById->get((string) $product->id, $product),
+                        );
+                    }
+
+                    return $visibility->toStorefrontArray(
+                        $originalById->get((string) $product->id, $product),
+                        $publication,
+                    );
+                })
                 ->all(),
 
             'filters' => $filters,
@@ -125,42 +148,110 @@ class ShopController extends Controller
                 'to' => $paginator->lastItem(),
             ],
             'catalogError' => $result['error'],
-            'store' => $siteContent->store(),
+            'store' => $store,
+            'seo' => PageSeo::make(
+                title: 'Modelos',
+                description: $description,
+                path: '/tienda',
+                image: $store['logo_primary'],
+                robots: $hasFilters || $page > 1 ? 'noindex,follow' : 'index,follow',
+            ),
         ]);
     }
 
     public function show(
-        string $id,
+        string $product,
         FacturalayaClient $client,
         CatalogVisibility $visibility,
+        ProductSlugger $slugger,
         SiteContent $siteContent,
-    ): Response {
-        if (! $visibility->isPublished($id)) {
-            throw new NotFoundHttpException('Producto no encontrado.');
-        }
+    ): Response|RedirectResponse {
+        $publication = ProductPublication::query()
+            ->where('slug', $product)
+            ->where('is_published', true)
+            ->first();
 
-        $result = $client->getProduct($id);
+        if ($publication === null) {
+            $publication = ProductPublication::query()
+                ->where('api_product_id', $product)
+                ->where('is_published', true)
+                ->first();
 
-        if ($result['product'] === null) {
-            $list = $client->allProducts();
-            $fallback = $visibility
-                ->filterPublished($list['products'])
-                ->first(fn (ProductData $product): bool => (string) $product->id === (string) $id);
-
-            if ($fallback === null) {
+            if ($publication === null) {
                 throw new NotFoundHttpException('Producto no encontrado.');
             }
 
-            $result['product'] = $fallback;
-            $result['error'] = null;
+            $apiProduct = $this->resolveApiProduct((string) $publication->api_product_id, $client, $visibility);
+            $slug = $slugger->ensureSlug($publication, $apiProduct);
+
+            return redirect()->route('shop.show', ['product' => $slug], 301);
         }
 
-        $publication = $visibility->publicationsByApiId([$id])->get((string) $id);
+        $apiProductId = (string) $publication->api_product_id;
+        $apiProduct = $this->resolveApiProduct($apiProductId, $client, $visibility);
+        $slug = $slugger->ensureSlug($publication, $apiProduct);
+
+        if ($slug !== $product) {
+            return redirect()->route('shop.show', ['product' => $slug], 301);
+        }
+
+        $store = $siteContent->store();
+        $productArray = $visibility->toStorefrontArray($apiProduct, $publication);
+        $path = '/tienda/'.$slug;
+
+        $title = filled($publication->seo_title)
+            ? (string) $publication->seo_title
+            : $apiProduct->name;
+
+        $description = filled($publication->seo_description)
+            ? (string) $publication->seo_description
+            : PageSeo::truncate(implode(' · ', array_filter([
+                $apiProduct->name,
+                $apiProduct->brand,
+                $apiProduct->type,
+                $apiProduct->description,
+                'Cotiza en América Motos, Huancayo.',
+            ])), 160);
 
         return Inertia::render('shop/show', [
-            'product' => $visibility->toStorefrontArray($result['product'], $publication),
-            'catalogError' => $result['error'],
-            'store' => $siteContent->store(),
+            'product' => $productArray,
+            'catalogError' => null,
+            'store' => $store,
+            'seo' => PageSeo::make(
+                title: $title,
+                description: $description,
+                path: $path,
+                image: $apiProduct->image ?? $store['logo_primary'],
+                type: 'product',
+                jsonLd: PageSeo::productJsonLd($productArray, $store, $path),
+            ),
         ]);
+    }
+
+    private function resolveApiProduct(
+        string $apiProductId,
+        FacturalayaClient $client,
+        CatalogVisibility $visibility,
+    ): ProductData {
+        if (! $visibility->isPublished($apiProductId)) {
+            throw new NotFoundHttpException('Producto no encontrado.');
+        }
+
+        $result = $client->getProduct($apiProductId);
+
+        if ($result['product'] !== null) {
+            return $result['product'];
+        }
+
+        $list = $client->allProducts();
+        $fallback = $visibility
+            ->filterPublished($list['products'])
+            ->first(fn (ProductData $item): bool => (string) $item->id === $apiProductId);
+
+        if ($fallback === null) {
+            throw new NotFoundHttpException('Producto no encontrado.');
+        }
+
+        return $fallback;
     }
 }

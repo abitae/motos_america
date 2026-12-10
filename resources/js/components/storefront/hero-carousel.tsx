@@ -59,19 +59,35 @@ export default function HeroCarousel({
                 className,
             )}
         >
-            {safeSlides.map((item, slideIndex) => (
-                <div
-                    key={item.id}
-                    className={cn(
-                        'absolute inset-0 bg-cover bg-center transition-opacity duration-700',
-                        slideIndex === index
-                            ? 'banner-zoom opacity-100'
-                            : 'opacity-0',
-                    )}
-                    style={{ backgroundImage: `url('${item.image}')` }}
-                    aria-hidden={slideIndex !== index}
-                />
-            ))}
+            {safeSlides.map((item, slideIndex) => {
+                const alt = [item.title, item.title_accent]
+                    .filter(Boolean)
+                    .join(' ')
+                    .trim();
+
+                return (
+                    <div
+                        key={item.id}
+                        className={cn(
+                            'absolute inset-0 transition-opacity duration-700',
+                            slideIndex === index
+                                ? 'banner-zoom opacity-100'
+                                : 'opacity-0',
+                        )}
+                        aria-hidden={slideIndex !== index}
+                    >
+                        <img
+                            src={item.image}
+                            alt={alt || store.name}
+                            width={1920}
+                            height={1080}
+                            className="size-full object-cover object-center"
+                            loading={slideIndex === 0 ? 'eager' : 'lazy'}
+                            fetchPriority={slideIndex === 0 ? 'high' : 'auto'}
+                        />
+                    </div>
+                );
+            })}
 
             <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-black/20" />
             <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/70 to-transparent" />

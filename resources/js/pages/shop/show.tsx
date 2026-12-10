@@ -1,30 +1,34 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ArrowLeft, MessageCircle } from 'lucide-react';
+import SeoHead from '@/components/seo-head';
 import ContactCta from '@/components/storefront/contact-cta';
 import ProductPrice from '@/components/storefront/product-price';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { index as shopIndex } from '@/routes/shop';
-import type { Product, StoreInfo } from '@/types/storefront';
+import type { PageSeo, Product, StoreInfo } from '@/types/storefront';
 import { whatsappUrl } from '@/lib/storefront';
 
 type ShopShowProps = {
     product: Product;
     catalogError: string | null;
     store: StoreInfo;
+    seo: PageSeo;
 };
 
 export default function ShopShow({
     product,
     catalogError,
     store,
+    seo,
 }: ShopShowProps) {
     const message = `Hola ${store.name}, me interesa la moto "${product.name}"${product.code ? ` (código ${product.code})` : ''}. ¿Sigue disponible?`;
     const characteristics = product.characteristics ?? [];
     const colors = product.colors ?? [];
+    const imageAlt = [product.name, product.brand].filter(Boolean).join(' - ');
 
     return (
         <StorefrontLayout store={store}>
-            <Head title={product.name} />
+            <SeoHead {...seo} />
 
             <section className="bg-[#f7f7f7]">
                 <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -47,7 +51,9 @@ export default function ShopShow({
                             {product.image ? (
                                 <img
                                     src={product.image}
-                                    alt={product.name}
+                                    alt={imageAlt}
+                                    width={960}
+                                    height={768}
                                     className="aspect-[5/4] w-full object-contain p-8"
                                 />
                             ) : (

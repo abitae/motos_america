@@ -152,6 +152,9 @@ class CatalogVisibility
      *     stock: ?float,
      *     description: ?string,
      *     code: ?string,
+     *     slug: ?string,
+     *     seo_title: ?string,
+     *     seo_description: ?string,
      *     characteristics: list<string>,
      *     colors: list<array{name: string, hex: string|null}>
      * }
@@ -185,6 +188,9 @@ class CatalogVisibility
             'price' => $this->effectivePrice($product, $publication),
             'previous_price' => $isOffer ? $previousPrice : null,
             'is_offer' => $isOffer,
+            'slug' => $publication?->slug,
+            'seo_title' => $publication?->seo_title,
+            'seo_description' => $publication?->seo_description,
             'characteristics' => $characteristics,
             'colors' => $colors,
         ];

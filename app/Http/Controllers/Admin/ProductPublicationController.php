@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\UpdateProductPublicationDetailsRequest;
 use App\Http\Requests\Admin\UpdateProductPublicationRequest;
 use App\Models\ProductPublication;
 use App\Services\Catalog\CatalogVisibility;
+use App\Services\Catalog\ProductSlugger;
 use App\Services\Facturalaya\FacturalayaClient;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -113,6 +114,7 @@ class ProductPublicationController extends Controller
         string $apiProductId,
         FacturalayaClient $client,
         CatalogVisibility $visibility,
+        ProductSlugger $slugger,
     ): Response {
         $product = $this->findApiProduct($apiProductId, $client);
 
@@ -121,10 +123,16 @@ class ProductPublicationController extends Controller
             ['is_published' => false, 'is_offer' => false],
         );
 
+        if ($publication->is_published) {
+            $slugger->ensureSlug($publication, $product);
+            $publication->refresh();
+        }
+
         return Inertia::render('admin/products/edit', [
             'product' => $visibility->toStorefrontArray($product, $publication),
             'publication' => [
                 'api_product_id' => $publication->api_product_id,
+                'slug' => $publication->slug,
                 'is_published' => $publication->is_published,
                 'publication_price' => $publication->publication_price !== null
                     ? (float) $publication->publication_price
@@ -135,6 +143,8 @@ class ProductPublicationController extends Controller
                 'is_offer' => $publication->is_offer,
                 'characteristics' => $publication->characteristics ?? [],
                 'colors' => $publication->colors ?? [],
+                'seo_title' => $publication->seo_title,
+                'seo_description' => $publication->seo_description,
             ],
         ]);
     }
@@ -143,10 +153,23 @@ class ProductPublicationController extends Controller
         UpdateProductPublicationRequest $request,
         string $apiProductId,
         CatalogVisibility $visibility,
+        FacturalayaClient $client,
+        ProductSlugger $slugger,
     ): RedirectResponse {
         $isPublished = $request->boolean('is_published');
 
         $visibility->setPublished($apiProductId, $isPublished);
+
+        if ($isPublished) {
+            $product = $this->findApiProduct($apiProductId, $client);
+            $publication = ProductPublication::query()
+                ->where('api_product_id', $apiProductId)
+                ->first();
+
+            if ($publication !== null) {
+                $slugger->ensureSlug($publication, $product);
+            }
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -162,13 +185,21 @@ class ProductPublicationController extends Controller
         UpdateProductPublicationDetailsRequest $request,
         string $apiProductId,
         FacturalayaClient $client,
+        ProductSlugger $slugger,
     ): RedirectResponse {
-        $this->findApiProduct($apiProductId, $client);
+        $product = $this->findApiProduct($apiProductId, $client);
+        $attributes = $request->publicationAttributes();
 
-        ProductPublication::query()->updateOrCreate(
+        $publication = ProductPublication::query()->updateOrCreate(
             ['api_product_id' => $apiProductId],
-            $request->publicationAttributes(),
+            $attributes,
         );
+
+        if (($attributes['is_published'] ?? $publication->is_published) === true) {
+            if (! filled($publication->slug)) {
+                $slugger->ensureSlug($publication, $product);
+            }
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',

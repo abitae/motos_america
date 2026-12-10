@@ -19,12 +19,15 @@ class ProductPublicationFactory extends Factory
     {
         return [
             'api_product_id' => (string) fake()->unique()->numberBetween(1000, 999999),
+            'slug' => null,
             'is_published' => false,
             'publication_price' => null,
             'previous_price' => null,
             'is_offer' => false,
             'characteristics' => [],
             'colors' => [],
+            'seo_title' => null,
+            'seo_description' => null,
         ];
     }
 

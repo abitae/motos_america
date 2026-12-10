@@ -44,8 +44,23 @@ export type Product = {
     stock: number | null;
     description: string | null;
     code: string | null;
+    slug?: string | null;
+    seo_title?: string | null;
+    seo_description?: string | null;
     characteristics?: string[];
     colors?: ProductColor[];
+};
+
+export type PageSeo = {
+    title: string;
+    description: string;
+    canonical: string;
+    image: string;
+    type: string;
+    robots: string;
+    siteName: string;
+    locale: string;
+    jsonLd?: Record<string, unknown> | Array<Record<string, unknown>> | null;
 };
 
 export type ShopFilters = {

@@ -19,12 +19,15 @@ import type { Product, ProductColor } from '@/types/storefront';
 
 type PublicationForm = {
     api_product_id: string;
+    slug: string | null;
     is_published: boolean;
     publication_price: number | null;
     previous_price: number | null;
     is_offer: boolean;
     characteristics: string[];
     colors: ProductColor[];
+    seo_title: string | null;
+    seo_description: string | null;
 };
 
 type Props = {
@@ -54,6 +57,9 @@ export default function AdminProductsEdit({ product, publication }: Props) {
             '',
         previous_price: publication.previous_price?.toString() ?? '',
         is_offer: publication.is_offer,
+        slug: publication.slug ?? '',
+        seo_title: publication.seo_title ?? '',
+        seo_description: publication.seo_description ?? '',
         characteristics:
             publication.characteristics.length > 0
                 ? publication.characteristics
@@ -71,7 +77,9 @@ export default function AdminProductsEdit({ product, publication }: Props) {
 
     return (
         <>
-            <Head title={`Editar ${product.name}`} />
+            <Head title={`Editar ${product.name}`}>
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -177,6 +185,67 @@ export default function AdminProductsEdit({ product, publication }: Props) {
                             />
                             Marcar como oferta
                         </label>
+                    </section>
+
+                    <section className="grid gap-4 rounded-xl border p-4 sm:p-6">
+                        <div>
+                            <h2 className="text-lg font-medium">SEO</h2>
+                            <p className="text-sm text-muted-foreground">
+                                Opcional. Si lo dejas vacío se usa el nombre y
+                                la descripción automática del producto.
+                            </p>
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="slug">Slug URL</Label>
+                            <Input
+                                id="slug"
+                                value={data.slug}
+                                placeholder="yamaha-fz-25"
+                                onChange={(event) =>
+                                    setData('slug', event.target.value)
+                                }
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                URL pública: /tienda/{data.slug || '…'}
+                            </p>
+                            <InputError message={errors.slug} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="seo_title">Meta title</Label>
+                            <Input
+                                id="seo_title"
+                                value={data.seo_title}
+                                maxLength={70}
+                                placeholder={product.name}
+                                onChange={(event) =>
+                                    setData('seo_title', event.target.value)
+                                }
+                            />
+                            <InputError message={errors.seo_title} />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="seo_description">
+                                Meta description
+                            </Label>
+                            <textarea
+                                id="seo_description"
+                                value={data.seo_description}
+                                maxLength={180}
+                                rows={3}
+                                placeholder="Breve descripción para buscadores"
+                                onChange={(event) =>
+                                    setData(
+                                        'seo_description',
+                                        event.target.value,
+                                    )
+                                }
+                                className="border-input bg-transparent placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 flex min-h-[80px] w-full rounded-md border px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px]"
+                            />
+                            <InputError message={errors.seo_description} />
+                        </div>
                     </section>
 
                     <section className="grid gap-4 rounded-xl border p-4 sm:p-6">

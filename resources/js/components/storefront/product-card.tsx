@@ -12,9 +12,12 @@ export default function ProductCard({
     product,
     logo = '/images/logo.jpg',
 }: ProductCardProps) {
+    const href = show.url(product.slug || product.id);
+    const imageAlt = [product.name, product.brand].filter(Boolean).join(' - ');
+
     return (
         <Link
-            href={show.url(product.id)}
+            href={href}
             prefetch
             className="group flex flex-col bg-white transition duration-300 hover:-translate-y-0.5"
         >
@@ -27,7 +30,9 @@ export default function ProductCard({
                 {product.image ? (
                     <img
                         src={product.image}
-                        alt={product.name}
+                        alt={imageAlt}
+                        width={640}
+                        height={512}
                         className="size-full object-contain p-6 transition duration-500 group-hover:scale-[1.03]"
                         loading="lazy"
                     />
@@ -36,6 +41,8 @@ export default function ProductCard({
                         <img
                             src={logo}
                             alt=""
+                            width={80}
+                            height={80}
                             className="h-20 w-20 object-contain opacity-70"
                         />
                     </div>

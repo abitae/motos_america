@@ -1,17 +1,24 @@
-import { Head, Link } from '@inertiajs/react';
+import { Link } from '@inertiajs/react';
 import { ArrowRight, CreditCard, MapPin, Wrench } from 'lucide-react';
+import SeoHead from '@/components/seo-head';
 import ContactCta from '@/components/storefront/contact-cta';
 import HeroCarousel from '@/components/storefront/hero-carousel';
 import ProductCard from '@/components/storefront/product-card';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import { index as shopIndex } from '@/routes/shop';
-import type { HomeBanner, Product, StoreInfo } from '@/types/storefront';
+import type {
+    HomeBanner,
+    PageSeo,
+    Product,
+    StoreInfo,
+} from '@/types/storefront';
 
 type HomeProps = {
     featured: Product[];
     catalogError: string | null;
     store: StoreInfo;
     banner: HomeBanner;
+    seo: PageSeo;
 };
 
 export default function Home({
@@ -19,10 +26,11 @@ export default function Home({
     catalogError,
     store,
     banner,
+    seo,
 }: HomeProps) {
     return (
         <StorefrontLayout store={store}>
-            <Head title="Inicio" />
+            <SeoHead {...seo} />
 
             <HeroCarousel slides={banner.slides} store={store} />
 

@@ -79,7 +79,9 @@ export default function AdminSiteCompany({ company }: Props) {
 
     return (
         <>
-            <Head title="Datos de la empresa" />
+            <Head title="Datos de la empresa">
+                <meta name="robots" content="noindex, nofollow" />
+            </Head>
 
             <div className="flex h-full flex-1 flex-col gap-6 overflow-x-auto p-4">
                 <div className="space-y-2">

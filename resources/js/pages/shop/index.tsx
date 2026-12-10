@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import SeoHead from '@/components/seo-head';
 import ContactCta from '@/components/storefront/contact-cta';
 import ProductCard from '@/components/storefront/product-card';
 import ShopFiltersPanel from '@/components/storefront/shop-filters';
@@ -6,6 +6,7 @@ import ShopPaginationNav from '@/components/storefront/shop-pagination';
 import StorefrontLayout from '@/layouts/storefront-layout';
 import type {
     FilterOptions,
+    PageSeo,
     Product,
     ShopFilters,
     ShopPagination,
@@ -21,6 +22,7 @@ type ShopIndexProps = {
     pagination: ShopPagination;
     catalogError: string | null;
     store: StoreInfo;
+    seo: PageSeo;
 };
 
 export default function ShopIndex({
@@ -32,10 +34,11 @@ export default function ShopIndex({
     pagination,
     catalogError,
     store,
+    seo,
 }: ShopIndexProps) {
     return (
         <StorefrontLayout store={store}>
-            <Head title="Modelos" />
+            <SeoHead {...seo} />
 
             <section className="border-b border-black/5 bg-white">
                 <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
